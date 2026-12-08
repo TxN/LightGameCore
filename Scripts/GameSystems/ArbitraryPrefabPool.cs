@@ -19,8 +19,11 @@ namespace SMGCore {
 		}
 
 		public override PoolItem GetGeneric() {
-			if ( _freeInstances.Count > 0 ) {
+			while ( _freeInstances.Count > 0 ) {
 				var item = _freeInstances.Dequeue();
+				if ( !item ) {
+					continue;
+				}
 				item.IsInPool = false;
 				item.transform.SetParent(null);
 				item.gameObject.SetActive(true);
@@ -33,6 +36,9 @@ namespace SMGCore {
 
 		public override PoolItem GetNewGeneric() {
 			var item = CreateItem();
+			if ( !item ) {
+				return null;
+			}
 			item.transform.SetParent(null);
 			item.gameObject.SetActive(true);
 			return item;
@@ -42,14 +48,18 @@ namespace SMGCore {
 			if ( !item || item.IsInPool ) {
 				return;
 			}
+			// Mark as pooled before DeInit so reentrant ReturnGeneric calls cannot recurse.
+			item.IsInPool = true;
 			item.DeInit();
-			item.transform.SetParent(_itemHolder);
-			item.gameObject.SetActive(false);
-			// DeInit мог уже вернуть объект в пул.
-			if ( item.IsInPool ) {
+			if ( !item ) {
 				return;
 			}
-			item.IsInPool = true;
+			if ( !_itemHolder ) {
+				Object.Destroy(item.gameObject);
+				return;
+			}
+			item.transform.SetParent(_itemHolder);
+			item.gameObject.SetActive(false);
 			_freeInstances.Enqueue(item);
 		}
 
@@ -57,12 +67,18 @@ namespace SMGCore {
 			_freeInstances = new Queue<PoolItem>(initialCapacity);
 			for ( int i = 0; i < initialCapacity; i++ ) {
 				var item = CreateItem();
+				if ( !item ) {
+					break;
+				}
 				item.IsInPool = true;
 				_freeInstances.Enqueue(item);
 			}
 		}
 
 		PoolItem CreateItem() {
+			if ( !_prefab ) {
+				return null;
+			}
 			var newObj = Object.Instantiate(_prefab.gameObject, _itemHolder, false);
 			var comp = newObj.GetComponent<PoolItem>();
 			newObj.SetActive(false);

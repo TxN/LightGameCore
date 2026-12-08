@@ -18,8 +18,11 @@ namespace SMGCore {
 		}
 
 		public virtual T Get() {
-			if ( _readyObjects.Count > 0 ) {
+			while ( _readyObjects.Count > 0 ) {
 				var item = _readyObjects.Dequeue();
+				if ( !item ) {
+					continue;
+				}
 				item.IsInPool = false;
 				item.gameObject.SetActive(true);
 				return item;
@@ -31,13 +34,13 @@ namespace SMGCore {
 			if ( !item || item.IsInPool ) {
 				return;
 			}
+			// Mark as pooled before DeInit so reentrant Return calls cannot recurse.
+			item.IsInPool = true;
 			item.DeInit();
-			item.gameObject.SetActive(false);
-			// DeInit мог уже вернуть объект в пул.
-			if ( item.IsInPool ) {
+			if ( !item ) {
 				return;
 			}
-			item.IsInPool = true;
+			item.gameObject.SetActive(false);
 			_readyObjects.Enqueue(item);
 		}
 
