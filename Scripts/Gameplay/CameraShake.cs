@@ -225,7 +225,7 @@ namespace SMGCore {
 
 			if ( isShakingThisFrame ) {
 				if (!IsSuppressed) {
-					Vector3 targetRotationEuler = totalRotation;
+					Quaternion targetRotation = _initialLocalRotation * Quaternion.Euler(totalRotation);
 					Vector3 targetPosition = _initialLocalPosition + totalPosition;
 
 					float currentSmoothAmount = smooth ? this.smoothAmount : LegacyProfile.Smoothness;
@@ -234,10 +234,10 @@ namespace SMGCore {
 
 
 					if (smooth) {
-						transform.localRotation = Quaternion.Lerp(transform.localRotation, Quaternion.Euler(targetRotationEuler), Time.deltaTime * currentSmoothAmount);
+						transform.localRotation = Quaternion.Lerp(transform.localRotation, targetRotation, Time.deltaTime * currentSmoothAmount);
 						transform.localPosition = Vector3.Lerp(transform.localPosition, targetPosition, Time.deltaTime * currentSmoothAmount);
 					} else {
-						transform.localRotation = Quaternion.Euler(targetRotationEuler);
+						transform.localRotation = targetRotation;
 						transform.localPosition = targetPosition;
 					}
 				}
