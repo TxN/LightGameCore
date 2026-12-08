@@ -6,6 +6,9 @@ namespace SMGCore {
 		public static T Instance {
 			get {
 				if ( !_instance ) {
+					if ( SingletonResetRegistry.IsQuitting ) {
+						return null;
+					}
 					_instance = FindFirstObjectByType<T>(FindObjectsInactive.Include);
 					if ( !_instance ) {
 						Debug.LogWarning($"ManualSingleton({typeof(T).ToString()}).InstanceProperty: Cannot find instance");
@@ -29,6 +32,14 @@ namespace SMGCore {
 
 		static T _instance = null;
 
+		static ManualSingleton() {
+			SingletonResetRegistry.Register(ResetStaticInstance);
+		}
+
+		static void ResetStaticInstance() {
+			_instance = null;
+		}
+
 		protected virtual void Awake() {
 			if ( _instance && _instance != this ) {
 				Debug.LogWarning($"ManualSingleton({typeof(T).ToString()}).Awake: another alive instance is found");
@@ -41,6 +52,12 @@ namespace SMGCore {
 				if ( !_instance ) {
 					Debug.LogWarning($"ManualSingleton({typeof(T).ToString()}).Awake: Unable to set object as singleton instance: cannot find such component.");
 				}
+			}
+		}
+
+		protected virtual void OnDestroy() {
+			if ( _instance == this ) {
+				_instance = null;
 			}
 		}
 	}

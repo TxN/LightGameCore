@@ -7,6 +7,9 @@ namespace SMGCore {
 		public static T Instance {
 			get {
 				if ( !_instance ) {
+					if ( SingletonResetRegistry.IsQuitting ) {
+						return null;
+					}
 					_instance = FindFirstObjectByType<T>(FindObjectsInactive.Include);
 				}
 				if ( !_instance ) {
@@ -30,6 +33,14 @@ namespace SMGCore {
 
 		protected static T _instance = null;
 
+		static MonoSingleton() {
+			SingletonResetRegistry.Register(ResetStaticInstance);
+		}
+
+		static void ResetStaticInstance() {
+			_instance = null;
+		}
+
 		protected virtual void Awake() {
 			if ( _instance && _instance != this ) {
 				Destroy(this);
@@ -38,6 +49,12 @@ namespace SMGCore {
 
 			if ( !_instance ) {
 				_instance = gameObject.GetComponent<T>();
+			}
+		}
+
+		protected virtual void OnDestroy() {
+			if ( _instance == this ) {
+				_instance = null;
 			}
 		}
 	}
