@@ -123,10 +123,12 @@ namespace SMGCore {
 				profile = LegacyProfile;
 			}
 			ShakeInstance existing = null;
-			foreach ( var inst in _activeInstances ) {
-				if ( inst.ID == id ) {
-					existing = inst;
-					break;
+			if ( !string.IsNullOrEmpty(id) ) {
+				foreach ( var inst in _activeInstances ) {
+					if ( inst.ID == id ) {
+						existing = inst;
+						break;
+					}
 				}
 			}
 			if ( existing != null ) {
